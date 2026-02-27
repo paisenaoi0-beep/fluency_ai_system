@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card p-4">
+            <h3 class="mb-4">Edit Passage</h3>
+            
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Passage Title</label>
+                    <input type="text" name="title" class="form-control" value="{{ passage.title }}" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Grade Level</label>
+                    <select name="grade_level" class="form-control" required>
+                        <option value="1" {% if passage.grade_level == '1' %}selected{% endif %}>Grade 1</option>
+                        <option value="2" {% if passage.grade_level == '2' %}selected{% endif %}>Grade 2</option>
+                        <option value="3" {% if passage.grade_level == '3' %}selected{% endif %}>Grade 3</option>
+                        <option value="4" {% if passage.grade_level == '4' %}selected{% endif %}>Grade 4</option>
+                        <option value="5" {% if passage.grade_level == '5' %}selected{% endif %}>Grade 5</option>
+                        <option value="6" {% if passage.grade_level == '6' %}selected{% endif %}>Grade 6</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Passage Text</label>
+                    <textarea name="text" class="form-control" rows="10" required>{{ passage.text }}</textarea>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-success">Update Passage</button>
+                    <a href="{{ url_for('passages') }}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

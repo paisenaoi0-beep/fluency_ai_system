@@ -1,0 +1,884 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="mb-4">
+    <h3>Assess Reading: {{ student.fullname }}</h3>
+    <p class="text-muted">Passage: <strong>{{ passage.title }}</strong></p>
+</div>
+
+<div class="row">
+    <!-- Passage Display -->
+    <div class="col-md-7">
+        <div class="card p-4 mb-4">
+            <h5 class="card-title">{{ passage.title }}</h5>
+            <div class="card-text bg-light p-3 rounded" style="font-size: 18px; line-height: 2;">
+                {% set words = passage.text.split() %}
+                {% for word in words %}
+                    <span class="word" id="word-{{ loop.index0 }}" data-word="{{ word }}">{{ word }}</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Audio Recording -->
+        <div class="card p-4 mb-4">
+            <h5 class="card-title">🎙️ Audio Recording</h5>
+            <div class="text-center">
+                <div id="recorder-status" class="alert alert-info mb-3">
+                    <strong>Status:</strong> <span id="status-text">Ready</span>
+                </div>
+                
+                <button type="button" id="record-btn" class="btn btn-success btn-lg me-2">● Record</button>
+                <button type="button" id="stop-record-btn" class="btn btn-danger btn-lg" disabled>⏹ Stop</button>
+                <button type="button" id="replay-btn" class="btn btn-info btn-lg" disabled>▶ Play</button>
+                
+                <div id="audio-player" style="display:none; margin-top: 15px;">
+                    <audio id="audio-playback" controls style="width: 100%;"></audio>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transcript Display -->
+        <div class="card p-4 mb-4" id="transcript-section" style="display:none;">
+            <h5 class="card-title">📝 Transcript (from Whisper)</h5>
+            <div id="transcript-text" class="bg-light p-3 rounded" style="font-size: 15px; line-height: 1.8; min-height: 80px;">
+                <em class="text-muted">Transcribing...</em>
+            </div>
+            <div class="mt-2">
+                <small class="text-muted">
+                    <strong>Highlights:</strong> 
+                    <span class="border-bottom border-danger">Red underline</span> = mispronunciations, 
+                    <span class="bg-light border-bottom border-warning">Light background + underline</span> = omissions, 
+                    <span class="bg-warning-subtle border-bottom border-warning">Yellow background</span> = missing pauses at punctuation
+                    <em>(hover for details)</em>
+                </small>
+            </div>
+            <small class="text-muted text-center d-block mt-2">Review the transcript and manually add any errors the system missed</small>
+        </div>
+
+        <!-- Real-Time Feedback -->
+        <div class="card p-4 mb-4" id="feedback-section">
+            <h5 class="card-title">💡 Real-Time Feedback</h5>
+            <div id="feedback-container" class="bg-light p-3 rounded" style="min-height: 100px; max-height: 200px; overflow-y: auto;">
+                <small class="text-muted">Feedback will appear here during recording...</small>
+            </div>
+            <div class="mt-2">
+                <small class="text-muted">Get live hints about pauses, pace, and punctuation</small>
+            </div>
+        </div>
+
+        <!-- Timer -->
+        <div class="card p-4 bg-light">
+            <div class="text-center">
+                <h2 id="timer" style="font-size: 48px; font-weight: bold; font-family: monospace;">00:00</h2>
+                <p class="text-muted">Elapsed Time</p>
+                <button type="button" id="manual-start-btn" class="btn btn-success btn-lg me-2">▶ Manual Timer</button>
+                <button type="button" id="manual-stop-btn" class="btn btn-danger btn-lg" disabled>⏹ Stop</button>
+                <button type="button" id="manual-reset-btn" class="btn btn-secondary btn-lg">↻ Reset</button>
+                <small class="d-block mt-2 text-muted">Use if audio timer is inaccurate</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Input Form -->
+    <div class="col-md-5">
+        <div class="card p-4">
+            <h5 class="card-title">Record Errors</h5>
+            
+            <form method="POST" id="assess-form">
+                <!-- Reading Time (hidden, will be set by JS) -->
+                <input type="hidden" name="reading_time" id="reading_time">
+                
+                <!-- Language Selection -->
+                <div class="mb-3">
+                    <label class="form-label"><strong>Assessment Language</strong></label>
+                    <select id="assessment-language" class="form-control">
+                        <option value="en">English</option>
+                        <option value="tl">Filipino (Tagalog)</option>
+                        <option value="es">Spanish</option>
+                        <option value="fr">French</option>
+                        <option value="de">German</option>
+                        <option value="zh">Chinese (Mandarin)</option>
+                        <option value="ja">Japanese</option>
+                        <option value="ko">Korean</option>
+                    </select>
+                </div>
+
+                <!-- Error Count Display -->
+                <div class="mb-4">
+                    <div class="alert alert-info">
+                        <strong>Total Errors: <span id="total-errors">0</span></strong>
+                    </div>
+                </div>
+
+                <!-- Error Input Section -->
+                <div class="mb-3">
+                    <label class="form-label"><strong>Add Error</strong></label>
+                    
+                    <div class="mb-2">
+                        <label class="form-label">Word Position</label>
+                        <select id="error-position" class="form-control">
+                            <option value="">Select word...</option>
+                            {% for word in words %}
+                                <option value="{{ loop.index0 }}">{{ loop.index }}. {{ word }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label">Correct Word</label>
+                        <input type="text" id="error-correct" class="form-control" placeholder="What it should be">
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label">Student's Word</label>
+                        <input type="text" id="error-student" class="form-control" placeholder="What student said">
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label">Error Type</label>
+                        <select id="error-type" class="form-control">
+                            <option value="">Select type...</option>
+                            <option value="mispronunciation">Mispronunciation</option>
+                            <option value="omission">Omission (skipped word)</option>
+                            <option value="insertion">Insertion (added word)</option>
+                            <option value="substitution">Substitution (wrong word)</option>
+                            <option value="repetition">Repetition</option>
+                            <option value="punctuation_omission">Missing punctuation</option>
+                            <option value="punctuation_addition">Extra punctuation</option>
+                            <option value="punctuation_substitution">Wrong punctuation</option>
+                            <option value="missed_comma_pause">Didn't pause at comma</option>
+                            <option value="missed_period_pause">Didn't pause at period</option>
+                        </select>
+                    </div>
+
+                    <button type="button" class="btn btn-sm btn-outline-primary w-100" id="add-error-btn">+ Add This Error</button>
+                </div>
+
+                <!-- Errors List -->
+                <div class="mb-3" id="errors-list">
+                    <label class="form-label"><strong>Recorded Errors</strong></label>
+                    <div id="errors-container" class="bg-light p-2 rounded" style="max-height: 200px; overflow-y: auto; min-height: 50px;">
+                        <small class="text-muted">No errors recorded yet</small>
+                    </div>
+                </div>
+
+                <!-- Auto-Detected Errors Section -->
+                <div class="mb-3" id="auto-errors-section" style="display: none;">
+                    <label class="form-label"><strong>Auto-Detected Errors (Review & Accept)</strong></label>
+                    <div id="auto-errors-container" class="bg-light p-2 rounded" style="max-height: 300px; overflow-y: auto; min-height: 50px;">
+                        <small class="text-muted">No auto-detected errors</small>
+                    </div>
+                    <div class="mt-2">
+                        <button type="button" class="btn btn-sm btn-success me-2" id="accept-all-auto-errors">Accept All</button>
+                        <button type="button" class="btn btn-sm btn-secondary" id="dismiss-auto-errors">Dismiss All</button>
+                    </div>
+                </div>
+
+                <!-- Metrics Display -->
+                <div class="card bg-light p-3 mb-3">
+                    <p class="mb-1"><strong>WPM:</strong> <span id="wpm-display">--</span></p>
+                    <p class="mb-0"><strong>CWPM:</strong> <span id="cwpm-display">--</span></p>
+                </div>
+
+                <!-- Submit -->
+                <button type="submit" class="btn btn-success w-100 btn-lg" id="submit-btn" disabled>Save Assessment</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// ==================== AUDIO RECORDING ====================
+let mediaRecorder = null;
+let audioChunks = [];
+let audioBlob = null;
+let recordingStartTime = null;
+let recordingDuration = 0;
+let analyser = null;
+let dataArray = null;
+let animationFrame = null;
+let feedbackTimeout = null;
+let lastFeedbackTime = 0;
+let passagePunctuation = [];
+
+// Update status display
+function updateStatus(message) {
+    document.getElementById('status-text').textContent = message;
+}
+
+// Parse passage for punctuation positions
+function parsePassagePunctuation() {
+    const passageText = document.querySelector('.card-text').textContent.trim();
+    const words = passageText.split(/\s+/);
+    passagePunctuation = [];
+    let wordIndex = 0;
+    words.forEach(word => {
+        if (word.includes(',') || word.includes('.') || word.includes('!') || word.includes('?')) {
+            passagePunctuation.push({
+                wordIndex: wordIndex,
+                type: word.includes(',') ? 'comma' : 'period',
+                word: word
+            });
+        }
+        wordIndex++;
+    });
+    console.log('Parsed punctuation:', passagePunctuation);
+}
+
+parsePassagePunctuation();
+
+// Helper function to get descriptive names for punctuation
+function getPunctuationName(punctChar) {
+    const punctNames = {
+        '.': 'period',
+        ',': 'comma',
+        '!': 'exclamation mark',
+        '?': 'question mark',
+        ';': 'semicolon',
+        ':': 'colon',
+        '"': 'quotation mark',
+        "'": 'apostrophe',
+        '-': 'hyphen',
+        '—': 'dash'
+    };
+    return punctNames[punctChar] || `punctuation (${punctChar})`;
+}
+
+// Generate color-coded transcript highlighting errors (improved - less cluttered)
+function generateColorCodedTranscript(transcript, detectedErrors, passageText) {
+    if (!transcript || !detectedErrors || detectedErrors.length === 0) {
+        return `<strong>${transcript}</strong>`;
+    }
+
+    let html = '';
+    const words = transcript.split(/\s+/);
+
+    // Create a map of transcript words to their error info
+    const errorWordMap = {};
+    detectedErrors.forEach(err => {
+        if (err.spoken && err.type !== 'omission' && err.type !== 'insertion') {
+            // For mispronunciations/substitutions, map the spoken word to the error
+            errorWordMap[err.spoken.toLowerCase()] = err;
+        }
+    });
+
+    // Check for punctuation pause errors
+    const hasMissedCommaPauses = detectedErrors.some(err => err.type === 'missed_comma_pause');
+    const hasMissedPeriodPauses = detectedErrors.some(err => err.type === 'missed_period_pause');
+
+    words.forEach((word, index) => {
+        let className = '';
+        let title = '';
+
+        // Clean word for matching (remove punctuation)
+        const cleanWord = word.toLowerCase().replace(/[.,!?;:'"()]/g, '');
+
+        // Check for word-level errors by matching the spoken word
+        if (errorWordMap[cleanWord]) {
+            const err = errorWordMap[cleanWord];
+            switch (err.type) {
+                case 'mispronunciation':
+                case 'substitution':
+                    // Use subtle underline instead of bold red text
+                    className = 'border-bottom border-danger';
+                    title = `Mispronounced: expected "${err.expected || 'unknown'}"`;
+                    break;
+                case 'repetition':
+                    // Use subtle background highlight
+                    className = 'bg-light border-bottom border-warning';
+                    title = 'Word repeated';
+                    break;
+            }
+        }
+
+        // Check for punctuation pause errors (only highlight punctuation marks)
+        if (hasMissedCommaPauses && word.includes(',')) {
+            className = 'bg-warning-subtle border-bottom border-warning';
+            title = (title ? title + '; ' : '') + 'Should pause at comma';
+        }
+        if (hasMissedPeriodPauses && (word.includes('.') || word.includes('!') || word.includes('?'))) {
+            className = 'bg-warning-subtle border-bottom border-warning';
+            title = (title ? title + '; ' : '') + 'Should pause at punctuation';
+        }
+
+        if (className) {
+            html += `<span class="${className}" title="${title}" style="cursor: help;">${word}</span> `;
+        } else {
+            html += `${word} `;
+        }
+    });
+
+    return html.trim();
+}
+
+document.getElementById('record-btn').addEventListener('click', async function() {
+    try {
+        // Check if Web Audio API is supported
+        if (!window.AudioContext && !window.webkitAudioContext) {
+            throw new Error('Web Audio API not supported in this browser');
+        }
+        
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        
+        // Set up Web Audio API for real-time analysis
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Resume audio context if suspended (required in some browsers)
+        if (audioContext.state === 'suspended') {
+            await audioContext.resume();
+        }
+        
+        const source = audioContext.createMediaStreamSource(stream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.8;  // Smooth the data
+        dataArray = new Uint8Array(analyser.frequencyBinCount);
+        source.connect(analyser);
+        
+        console.log('Audio context state:', audioContext.state);
+        console.log('Analyser created with FFT size:', analyser.fftSize);
+        
+        // Try to use WAV format if available, fallback to webm
+        const options = { mimeType: 'audio/wav' };
+        
+        // Check if audio/wav is supported, otherwise use webm
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+            options.mimeType = 'audio/webm;codecs=opus';
+        }
+        
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+            options.mimeType = '';  // Use browser default
+        }
+        
+        console.log('Using audio format:', options.mimeType);
+        
+        mediaRecorder = new MediaRecorder(stream, options);
+        audioChunks = [];
+        
+        mediaRecorder.addEventListener('dataavailable', (event) => {
+            audioChunks.push(event.data);
+        });
+        
+        mediaRecorder.addEventListener('stop', () => {
+            // Stop analysis
+            if (animationFrame) {
+                cancelAnimationFrame(animationFrame);
+                animationFrame = null;
+            }
+            if (analyser) {
+                analyser.disconnect();
+                analyser = null;
+            }
+            if (source) {
+                source.disconnect();
+            }
+            
+            // Determine the correct MIME type for the blob
+            let mimeType = options.mimeType || 'audio/webm';
+            audioBlob = new Blob(audioChunks, { type: mimeType });
+            const audioUrl = URL.createObjectURL(audioBlob);
+            document.getElementById('audio-playback').src = audioUrl;
+            document.getElementById('audio-player').style.display = 'block';
+            document.getElementById('replay-btn').disabled = false;
+            updateStatus('Recording stopped. Ready to transcribe!');
+            console.log('Audio blob created:', audioBlob.type, audioBlob.size);
+        });
+        
+        recordingStartTime = Date.now();
+        mediaRecorder.start();
+        analyzeAudio();  // Start real-time analysis
+        
+        this.disabled = true;
+        document.getElementById('stop-record-btn').disabled = false;
+        updateStatus('Recording...');
+        addFeedback('Recording started - speak clearly!', 'success');
+        
+    } catch(e) {
+        console.error('Error starting recording:', e);
+        alert('Error starting recording: ' + (e.message || e));
+    }
+});
+
+document.getElementById('stop-record-btn').addEventListener('click', function() {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+        recordingDuration = Math.round((Date.now() - recordingStartTime) / 1000);
+        document.getElementById('reading_time').value = recordingDuration;
+        document.getElementById('timer').textContent = formatTime(recordingDuration);
+        
+        this.disabled = true;
+        document.getElementById('record-btn').disabled = false;
+        
+        // Stop analysis
+        if (animationFrame) {
+            cancelAnimationFrame(animationFrame);
+            animationFrame = null;
+        }
+        if (analyser) {
+            analyser.disconnect();
+            analyser = null;
+        }
+        
+        addFeedback('Recording stopped. Good job!', 'success');
+        
+        // Auto-transcribe
+        setTimeout(() => transcribeAudio(), 500);
+    }
+});
+
+document.getElementById('replay-btn').addEventListener('click', function() {
+    document.getElementById('audio-playback').play();
+});
+
+function addFeedback(message, type = 'info') {
+    const container = document.getElementById('feedback-container');
+    const div = document.createElement('div');
+    div.className = `alert alert-${type} py-1 px-2 mb-1`;
+    
+    // Use recording time instead of current time
+    let timestamp = '00:00';
+    if (recordingStartTime) {
+        const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+        const mins = Math.floor(elapsed / 60);
+        const secs = elapsed % 60;
+        timestamp = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+    
+    div.innerHTML = `<small>${timestamp}: ${message}</small>`;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+    
+    // Limit to last 10 messages
+    while (container.children.length > 10) {
+        container.removeChild(container.firstChild);
+    }
+}
+
+function analyzeAudio() {
+    if (!analyser || !dataArray) return;
+    
+    analyser.getByteFrequencyData(dataArray);
+    
+    // Calculate average volume
+    let sum = 0;
+    for (let i = 0; i < dataArray.length; i++) {
+        sum += dataArray[i];
+    }
+    const average = sum / dataArray.length;
+    
+    const now = Date.now();
+    const elapsed = (now - recordingStartTime) / 1000;
+    
+    // Detect silence (low volume)
+    if (average < 10) {  // Adjust threshold as needed
+        if (!feedbackTimeout) {
+            feedbackTimeout = setTimeout(() => {
+                addFeedback('Pause detected - take a breath!', 'warning');
+                feedbackTimeout = null;
+            }, 500);  // 0.5 second pause
+        }
+    } else {
+        if (feedbackTimeout) {
+            clearTimeout(feedbackTimeout);
+            feedbackTimeout = null;
+        }
+    }
+    
+    // Check for expected punctuation pauses
+    passagePunctuation.forEach(punct => {
+        const expectedTime = (punct.wordIndex / {{ words|length }}) * 60;  // Assume 60 seconds total, adjust based on pace
+        if (Math.abs(elapsed - expectedTime) < 2 && now - lastFeedbackTime > 5000) {  // Within 2 seconds and not too frequent
+            addFeedback(`Expected pause at ${punct.type} (${punct.word})`, 'info');
+            lastFeedbackTime = now;
+        }
+    });
+    
+    animationFrame = requestAnimationFrame(analyzeAudio);
+}
+
+// ==================== TRANSCRIPTION ====================
+async function transcribeAudio() {
+    if (!audioBlob) {
+        updateStatus('Error: No audio recorded');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('audio', audioBlob, 'recording.wav');
+    
+    // Get the selected language
+    const language = document.getElementById('assessment-language')?.value || 'en';
+    formData.append('language', language);
+    
+    // Get passage text for auto error detection
+    const passageText = document.querySelector('.card-text').textContent.trim();
+    formData.append('passage_text', passageText);
+    
+    console.log('Audio blob size:', audioBlob.size);
+    console.log('Audio blob type:', audioBlob.type);
+    console.log('Assessment language:', language);
+    console.log('Passage text sent for error detection');
+    
+    try {
+        updateStatus('Transcribing with Whisper... (this may take 20-60 seconds on first run)');
+        
+        const response = await fetch('{{ url_for("transcribe") }}', {
+            method: 'POST',
+            body: formData
+        });
+        
+        console.log('Response status:', response.status);
+        console.log('Response headers:', response.headers.get('content-type'));
+        
+        // Check if response is ok
+        if (!response.ok) {
+            const responseText = await response.text();
+            console.error('Response error:', responseText.substring(0, 500));
+            updateStatus(`✗ Server error (${response.status}): Check browser console`);
+            return;
+        }
+        
+        // Parse JSON response
+        const data = await response.json();
+        console.log('Transcription response:', data);
+        
+        if (data.success) {
+            updateStatus('✓ Transcription complete! Reviewing auto-detected errors...');
+            
+            // Generate color-coded transcript
+            const passageText = document.querySelector('.card-text').textContent.trim();
+            const colorCodedTranscript = generateColorCodedTranscript(data.transcript, data.detected_errors, passageText);
+            
+            document.getElementById('transcript-text').innerHTML = colorCodedTranscript;
+            document.getElementById('transcript-section').style.display = 'block';
+            document.getElementById('submit-btn').disabled = false;
+            
+            // Display auto-detected errors (review before applying)
+            if (data.detected_errors && data.detected_errors.length > 0) {
+                console.log(`Auto-detected ${data.detected_errors.length} errors`);
+                window.detectedAutoErrors = data.detected_errors;
+                displayDetectedErrorsForReview(data.detected_errors);
+            } else {
+                console.log('No errors auto-detected');
+            }
+            
+            // store pause data for form submission
+            if (data.pause_data) {
+                window.pauseData = data.pause_data;
+            }
+            
+        } else {
+            updateStatus('✗ Error: ' + (data.error || 'Unknown error'));
+            console.error('Transcription error:', data.error);
+        }
+    } catch(e) {
+        updateStatus('✗ Network error: ' + e.message);
+        console.error('Fetch error:', e);
+    }
+}
+
+function displayDetectedErrors(detectedErrors) {
+    // Legacy auto-apply (kept for compatibility)
+    detectedErrors.forEach(error => {
+        let mapped = {
+            position: error.position,
+            correctWord: error.expected || '',
+            studentWord: error.spoken || '',
+            errorType: error.type || 'mispronunciation'
+        };
+        // default behavior remains to push, but prefer review flow via displayDetectedErrorsForReview
+        errors.push(mapped);
+    });
+    renderErrors();
+    updateStatus(`✓ Found ${detectedErrors.length} potential error(s). Review and adjust as needed.`);
+}
+
+// New: render detected errors for review with accept/reject controls
+function displayDetectedErrorsForReview(detectedErrors) {
+    const container = document.getElementById('auto-errors-container');
+    if (!container) {
+        console.error('auto-errors-container element not found');
+        return;
+    }
+    container.innerHTML = '';
+    window.detectedAutoErrors = detectedErrors.map((e, i) => ({...e, _index: i, accepted: false}));
+
+    detectedAutoErrors.forEach((err, idx) => {
+        const div = document.createElement('div');
+        div.className = 'bg-white p-2 mb-1 rounded d-flex justify-content-between align-items-center';
+        let label = '';
+        if (err.type === 'mispronunciation') label = `"${err.expected}" → "${err.spoken}" (mispronunciation)`;
+        else if (err.type === 'omission') label = `"${err.expected}" (omitted)`;
+        else if (err.type === 'insertion') label = `Extra: "${err.spoken}"`;
+        else if (err.type === 'repetition') label = `"${err.spoken}" (repeated)`;
+        else if (err.type === 'block') label = `Speech block (${err.duration}s pause)`;
+        else if (err.type === 'cluttering') label = `Cluttering detected (${err.words_per_minute} WPM)`;
+        else if (err.type === 'poor_prosody') label = `Poor prosody/rhythm`;
+        else if (err.type === 'punctuation_omission') {
+            const punctName = getPunctuationName(err.expected);
+            label = `Missing ${punctName}`;
+        }
+        else if (err.type === 'punctuation_addition') {
+            const punctName = getPunctuationName(err.spoken);
+            label = `Extra ${punctName}`;
+        }
+        else if (err.type === 'missed_comma_pause') label = `Didn't pause at comma (${err.count} instances)`;
+        else if (err.type === 'missed_period_pause') label = `Didn't pause at period (${err.count} instances)`;
+        else label = `${err.type}: ${err.spoken || err.expected}`;
+
+        div.innerHTML = `
+            <div style="flex:1"><small>${label}</small></div>
+            <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-outline-success" onclick="acceptAutoError(${idx})">Accept</button>
+                <button type="button" class="btn btn-outline-danger" onclick="rejectAutoError(${idx})">Reject</button>
+                <button type="button" class="btn btn-outline-secondary" onclick="editAutoError(${idx})">Edit</button>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+
+    const section = document.getElementById('auto-errors-section');
+    if (section) {
+        section.style.display = 'block';
+    }
+}
+
+function acceptAutoError(idx) {
+    const item = window.detectedAutoErrors[idx];
+    if (!item) return;
+    errors.push({
+        position: item.position,
+        correctWord: item.expected || '',
+        studentWord: item.spoken || '',
+        errorType: item.type || 'mispronunciation'
+    });
+    // remove from auto list
+    window.detectedAutoErrors.splice(idx, 1);
+    displayDetectedErrorsForReview(window.detectedAutoErrors);
+    renderErrors();
+}
+
+function rejectAutoError(idx) {
+    window.detectedAutoErrors.splice(idx, 1);
+    displayDetectedErrorsForReview(window.detectedAutoErrors);
+}
+
+function editAutoError(idx) {
+    const item = window.detectedAutoErrors[idx];
+    if (!item) return;
+    // Prefill the manual error form for editing
+    document.getElementById('error-position').value = item.position;
+    document.getElementById('error-correct').value = item.expected || '';
+    document.getElementById('error-student').value = item.spoken || '';
+    document.getElementById('error-type').value = item.type || '';
+}
+
+document.getElementById('accept-all-auto-errors')?.addEventListener('click', function() {
+    if (!window.detectedAutoErrors || window.detectedAutoErrors.length === 0) return;
+    // Accept all remaining
+    while (window.detectedAutoErrors.length > 0) {
+        acceptAutoError(0);
+    }
+    const section = document.getElementById('auto-errors-section');
+    if (section) {
+        section.style.display = 'none';
+    }
+});
+
+document.getElementById('dismiss-auto-errors')?.addEventListener('click', function() {
+    window.detectedAutoErrors = [];
+    document.getElementById('auto-errors-container').innerHTML = '<small class="text-muted">No auto-detected errors</small>';
+    const section = document.getElementById('auto-errors-section');
+    if (section) {
+        section.style.display = 'none';
+    }
+});
+
+function formatTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+}
+
+// ==================== MANUAL TIMER (OPTIONAL) ====================
+let timerInterval = null;
+let seconds = 0;
+let isRunning = false;
+
+function updateTimer() {
+    document.getElementById('timer').textContent = formatTime(seconds);
+    updateMetrics();
+}
+
+document.getElementById('manual-start-btn').addEventListener('click', function() {
+    if (!isRunning) {
+        isRunning = true;
+        this.disabled = true;
+        document.getElementById('manual-stop-btn').disabled = false;
+        timerInterval = setInterval(() => {
+            seconds++;
+            updateTimer();
+        }, 1000);
+    }
+});
+
+document.getElementById('manual-stop-btn').addEventListener('click', function() {
+    isRunning = false;
+    clearInterval(timerInterval);
+    document.getElementById('reading_time').value = seconds;
+    document.getElementById('manual-start-btn').disabled = false;
+    this.disabled = true;
+    document.getElementById('submit-btn').disabled = false;
+});
+
+document.getElementById('manual-reset-btn').addEventListener('click', function() {
+    clearInterval(timerInterval);
+    seconds = 0;
+    isRunning = false;
+    updateTimer();
+    document.getElementById('manual-start-btn').disabled = false;
+    document.getElementById('manual-stop-btn').disabled = true;
+});
+
+// ==================== ERROR MANAGEMENT ====================
+let errors = [];
+const totalWords = {{ word_count }};
+
+document.getElementById('add-error-btn').addEventListener('click', function() {
+    const position = document.getElementById('error-position').value;
+    const correctWord = document.getElementById('error-correct').value;
+    const studentWord = document.getElementById('error-student').value;
+    const errorType = document.getElementById('error-type').value;
+
+    if (!position || !correctWord || !studentWord || !errorType) {
+        alert('Please fill all error fields');
+        return;
+    }
+
+    errors.push({
+        position: position,
+        correctWord: correctWord,
+        studentWord: studentWord,
+        errorType: errorType
+    });
+
+    renderErrors();
+    
+    // Clear form
+    document.getElementById('error-position').value = '';
+    document.getElementById('error-correct').value = '';
+    document.getElementById('error-student').value = '';
+    document.getElementById('error-type').value = '';
+});
+
+function renderErrors() {
+    document.getElementById('total-errors').textContent = errors.length;
+    const container = document.getElementById('errors-container');
+    
+    if (errors.length === 0) {
+        container.innerHTML = '<small class="text-muted">No errors recorded yet</small>';
+        return;
+    }
+
+    let html = '';
+    errors.forEach((err, idx) => {
+        let description = '';
+        
+        if (err.errorType.startsWith('punctuation_')) {
+            // Handle punctuation errors specially
+            if (err.errorType === 'punctuation_omission') {
+                const punctName = getPunctuationName(err.correctWord);
+                description = `Missing ${punctName}`;
+            } else if (err.errorType === 'punctuation_addition') {
+                const punctName = getPunctuationName(err.studentWord);
+                description = `Extra ${punctName}`;
+            } else if (err.errorType === 'punctuation_substitution') {
+                const expectedName = getPunctuationName(err.correctWord);
+                const spokenName = getPunctuationName(err.studentWord);
+                description = `Wrong punctuation: ${expectedName} → ${spokenName}`;
+            } else if (err.errorType === 'missed_comma_pause') {
+                description = `Didn't pause at comma`;
+            } else if (err.errorType === 'missed_period_pause') {
+                description = `Didn't pause at period`;
+            }
+        } else {
+            // Regular word errors
+            const words = `{{ passage.text }}`.split();
+            const wordText = err.position >= 0 && err.position < words.length ? words[err.position] : 'unknown';
+            description = `"${wordText}" → "${err.studentWord}" (${err.errorType})`;
+        }
+        
+        html += `
+            <div class="bg-white p-2 mb-1 rounded d-flex justify-content-between align-items-center">
+                <small>${description}</small>
+                <button type="button" class="btn btn-sm btn-danger" onclick="removeError(${idx})">✕</button>
+            </div>
+        `;
+    });
+
+    container.innerHTML = html;
+}
+
+function removeError(idx) {
+    errors.splice(idx, 1);
+    renderErrors();
+    updateMetrics();
+}
+
+function updateMetrics() {
+    const readingTime = parseInt(document.getElementById('reading_time').value) || 0;
+    if (readingTime === 0) {
+        document.getElementById('wpm-display').textContent = '--';
+        document.getElementById('cwpm-display').textContent = '--';
+        return;
+    }
+
+    const timeInMinutes = readingTime / 60;
+    const wpm = Math.round(totalWords / timeInMinutes);
+    const cwpm = Math.round(wpm - (errors.length / timeInMinutes));
+
+    document.getElementById('wpm-display').textContent = wpm;
+    document.getElementById('cwpm-display').textContent = cwpm;
+}
+
+// ==================== FORM SUBMISSION ====================
+document.getElementById('assess-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    document.getElementById('reading_time').value = document.getElementById('reading_time').value || seconds;
+
+    // Add error data as hidden inputs
+    let errorData = '';
+    errors.forEach((err, idx) => {
+        errorData += `<input type="hidden" name="error_position" value="${err.position}">`;
+        errorData += `<input type="hidden" name="correct_word" value="${err.correctWord}">`;
+        errorData += `<input type="hidden" name="student_word" value="${err.studentWord}">`;
+        errorData += `<input type="hidden" name="error_type" value="${err.errorType}">`;
+    });
+
+    if (errorData) {
+        this.innerHTML += errorData;
+    }
+
+    // Add error count field
+    const errorCountInput = document.createElement('input');
+    errorCountInput.type = 'hidden';
+    errorCountInput.name = 'error_count';
+    errorCountInput.value = errors.length;
+    this.appendChild(errorCountInput);
+
+    // If pause data was returned from transcription, include it in the form
+    if (window.pauseData) {
+        const pc = document.createElement('input'); pc.type = 'hidden'; pc.name = 'pause_count'; pc.value = window.pauseData.pause_count; this.appendChild(pc);
+        const apd = document.createElement('input'); apd.type = 'hidden'; apd.name = 'avg_pause_duration'; apd.value = window.pauseData.avg_pause_duration; this.appendChild(apd);
+        const tpt = document.createElement('input'); tpt.type = 'hidden'; tpt.name = 'total_pause_time'; tpt.value = window.pauseData.total_pause_time; this.appendChild(tpt);
+        const sd = document.createElement('input'); sd.type = 'hidden'; sd.name = 'speech_duration'; sd.value = window.pauseData.speech_duration; this.appendChild(sd);
+        const mc = document.createElement('input'); mc.type = 'hidden'; mc.name = 'missed_commas'; mc.value = window.pauseData.missed_commas || 0; this.appendChild(mc);
+        const mp = document.createElement('input'); mp.type = 'hidden'; mp.name = 'missed_periods'; mp.value = window.pauseData.missed_periods || 0; this.appendChild(mp);
+    }
+    this.submit();
+});
+</script>
+
+{% endblock %}

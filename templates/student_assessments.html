@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3>{{ student.fullname }} - Assessment History</h3>
+        <p class="text-muted">Grade {{ student.grade_level }}, Section {{ student.section }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newAssessmentModal">+ New Assessment</button>
+        <a href="{{ url_for('student_analytics', student_id=student.id) }}" class="btn btn-outline-primary">View Analytics</a>
+    </div>
+</div>
+
+<!-- Stats Card -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card p-3 text-center">
+            <h5 class="text-muted">Total Assessments</h5>
+            <h3>{{ assessments|length }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 text-center">
+            <h5 class="text-muted">Avg WPM</h5>
+            <h3>
+                {% if assessments %}
+                    {{ "%.0f"|format(assessments|map(attribute='wpm')|sum / assessments|length) }}
+                {% else %}
+                    --
+                {% endif %}
+            </h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 text-center">
+            <h5 class="text-muted">Avg CWPM</h5>
+            <h3>
+                {% if assessments %}
+                    {{ "%.0f"|format(assessments|map(attribute='cwpm')|sum / assessments|length) }}
+                {% else %}
+                    --
+                {% endif %}
+            </h3>
+        </div>
+    </div>
+</div>
+
+<!-- Assessments Table -->
+<div class="card p-4">
+    <h5 class="card-title">Assessment Records</h5>
+    
+    {% if assessments %}
+    <div class="table-responsive">
+        <table class="table table-hover table-bordered">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>Passage</th>
+                    <th>Time</th>
+                    <th>Errors</th>
+                    <th>WPM</th>
+                    <th>CWPM</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for assessment in assessments|reverse %}
+                <tr>
+                    <td>{{ assessment.created_at.strftime('%b %d, %Y') }}</td>
+                    <td>{{ assessment.passage.title }}</td>
+                    <td>{{ (assessment.reading_time_seconds // 60) }}:{{ "%02d"|format(assessment.reading_time_seconds % 60) }}</td>
+                    <td>
+                        {% if assessment.error_count > 0 %}
+                            <span class="badge bg-warning">{{ assessment.error_count }}</span>
+                        {% else %}
+                            <span class="badge bg-success">0</span>
+                        {% endif %}
+                    </td>
+                    <td><strong>{{ assessment.wpm }}</strong></td>
+                    <td><strong class="text-success">{{ assessment.cwpm }}</strong></td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{{ url_for('assessment_result', assessment_id=assessment.id) }}" class="btn btn-sm btn-info">View</a>
+                            <a href="{{ url_for('student_analytics', student_id=student.id, focus=assessment.id) }}" class="btn btn-sm btn-outline-secondary">Analytics</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        No assessments yet. <a href="#" data-bs-toggle="modal" data-bs-target="#newAssessmentModal">Create one</a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- New Assessment Modal -->
+<div class="modal fade" id="newAssessmentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">New Assessment for {{ student.fullname }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Select a passage to assess:</p>
+                
+                {% if passages %}
+                <div class="list-group">
+                    {% for passage in passages %}
+                    <a href="{{ url_for('assess', student_id=student.id, passage_id=passage.id) }}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ passage.title }}</strong>
+                            <span class="badge bg-pill bg-info">{{ passage.word_count }} words</span>
+                        </div>
+                        <small class="text-muted">Grade {{ passage.grade_level }}</small>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-warning">
+                    No passages available. <a href="{{ url_for('add_passage') }}">Create one first</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Fetch available passages
+    const student_id = {{ student.id }};
+    
+    // Populate passages (Note: This is a simple approach, for a real app you'd fetch from an API)
+</script>
+
+<div class="mt-4">
+    <a href="{{ url_for('students') }}" class="btn btn-secondary">Back to Students</a>
+</div>
+
+{% endblock %}

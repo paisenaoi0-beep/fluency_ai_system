@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row justify-content-center align-items-center min-vh-100">
+        <div class="col-md-6 col-lg-4">
+            <div class="card shadow-lg">
+                <div class="card-body p-5">
+                    <!-- Header -->
+                    <div class="text-center mb-4">
+                        <div class="bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 80px; height: 80px;">
+                            <i class="fas fa-user-plus text-success fa-2x"></i>
+                        </div>
+                        <h2 class="fw-bold text-success mb-2">Join Fluency AI</h2>
+                        <p class="text-muted">Create your teacher account to get started</p>
+                    </div>
+
+                    <!-- Registration Form -->
+                    <form method="POST">
+                        <div class="mb-4">
+                            <label for="name" class="form-label fw-semibold">
+                                <i class="fas fa-user me-2 text-muted"></i>Full Name
+                            </label>
+                            <input type="text" name="name" id="name" class="form-control form-control-lg"
+                                   placeholder="Enter your full name" required>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="email" class="form-label fw-semibold">
+                                <i class="fas fa-envelope me-2 text-muted"></i>Email Address
+                            </label>
+                            <input type="email" name="email" id="email" class="form-control form-control-lg"
+                                   placeholder="Enter your email" required>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="password" class="form-label fw-semibold">
+                                <i class="fas fa-lock me-2 text-muted"></i>Password
+                            </label>
+                            <div class="input-group">
+                                <input type="password" name="password" id="password" class="form-control form-control-lg"
+                                       placeholder="Create a strong password" required>
+                                <button class="btn btn-outline-secondary" type="button" id="toggle-password">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <small class="text-muted mt-1 d-block">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Password should be at least 6 characters long
+                            </small>
+                        </div>
+
+                        <div class="d-grid mb-4">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-user-plus me-2"></i>Create Account
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Login Link -->
+                    <div class="text-center">
+                        <p class="mb-0 text-muted">Already have an account?</p>
+                        <a href="{{ url_for('login') }}" class="text-primary fw-semibold text-decoration-none">
+                            Sign in instead <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Text -->
+            <div class="text-center mt-4">
+                <small class="text-muted">
+                    <i class="fas fa-graduation-cap me-1"></i>
+                    Start your journey in reading assessment excellence
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Password toggle functionality
+document.getElementById('toggle-password').addEventListener('click', function() {
+    const passwordInput = document.getElementById('password');
+    const icon = this.querySelector('i');
+
+    if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+    } else {
+        passwordInput.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+    }
+});
+</script>
+{% endblock %}

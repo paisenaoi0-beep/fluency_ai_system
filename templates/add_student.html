@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row justify-content-center align-items-center min-vh-100">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-lg">
+                <div class="card-body p-5">
+                    <!-- Header -->
+                    <div class="text-center mb-4">
+                        <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 80px; height: 80px;">
+                            <i class="fas fa-user-plus text-primary fa-2x"></i>
+                        </div>
+                        <h2 class="fw-bold text-primary mb-2">Add New Student</h2>
+                        <p class="text-muted">Enter the student's information below</p>
+                    </div>
+
+                    <!-- Form -->
+                    <form method="POST">
+                        <div class="mb-4">
+                            <label for="fullname" class="form-label fw-semibold">
+                                <i class="fas fa-user me-2 text-muted"></i>Full Name
+                            </label>
+                            <input type="text" name="fullname" id="fullname" class="form-control form-control-lg"
+                                   placeholder="Enter student's full name" required>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="grade_level" class="form-label fw-semibold">
+                                <i class="fas fa-graduation-cap me-2 text-muted"></i>Grade Level
+                            </label>
+                            <select name="grade_level" id="grade_level" class="form-select form-select-lg" required>
+                                <option value="">Select grade level</option>
+                                <option value="1">Grade 1</option>
+                                <option value="2">Grade 2</option>
+                                <option value="3">Grade 3</option>
+                                <option value="4">Grade 4</option>
+                                <option value="5">Grade 5</option>
+                                <option value="6">Grade 6</option>
+                                <option value="7">Grade 7</option>
+                                <option value="8">Grade 8</option>
+                                <option value="9">Grade 9</option>
+                                <option value="10">Grade 10</option>
+                                <option value="11">Grade 11</option>
+                                <option value="12">Grade 12</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="section" class="form-label fw-semibold">
+                                <i class="fas fa-users me-2 text-muted"></i>Section/Class
+                            </label>
+                            <input type="text" name="section" id="section" class="form-control form-control-lg"
+                                   placeholder="e.g., A, B, 1A, Science" required>
+                        </div>
+
+                        <div class="d-grid gap-3 mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save me-2"></i>Save Student
+                            </button>
+                            <a href="{{ url_for('students') }}" class="btn btn-outline-secondary btn-lg">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Help Text -->
+            <div class="text-center mt-4">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Students can be edited or removed later from the Students page
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

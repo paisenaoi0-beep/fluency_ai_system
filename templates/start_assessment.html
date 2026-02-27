@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row justify-content-center align-items-center min-vh-100">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-lg">
+                <div class="card-body p-5">
+                    <!-- Header -->
+                    <div class="text-center mb-4">
+                        <div class="bg-info bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 80px; height: 80px;">
+                            <i class="fas fa-microphone text-info fa-2x"></i>
+                        </div>
+                        <h2 class="fw-bold text-info mb-2">Start Reading Assessment</h2>
+                        <p class="text-muted">Select a student and reading passage to begin the assessment</p>
+                    </div>
+
+                    <!-- Assessment Form -->
+                    <form method="POST">
+                        <div class="mb-4">
+                            <label for="student_id" class="form-label fw-semibold">
+                                <i class="fas fa-user me-2 text-muted"></i>Select Student
+                            </label>
+                            <select name="student_id" id="student_id" class="form-select form-select-lg" required>
+                                <option value="">Choose a student...</option>
+                                {% for student in students %}
+                                <option value="{{ student.id }}">
+                                    {{ student.fullname }} (Grade {{ student.grade_level }}, Section {{ student.section }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="passage_id" class="form-label fw-semibold">
+                                <i class="fas fa-book me-2 text-muted"></i>Select Reading Passage
+                            </label>
+                            <select name="passage_id" id="passage_id" class="form-select form-select-lg" required>
+                                <option value="">Choose a passage...</option>
+                                {% for passage in passages %}
+                                <option value="{{ passage.id }}">
+                                    {{ passage.title }} (Grade {{ passage.grade_level }}, {{ passage.word_count }} words)
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="d-grid gap-3 mt-4">
+                            <button type="submit" class="btn btn-info btn-lg">
+                                <i class="fas fa-play me-2"></i>Start Assessment
+                            </button>
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-lg">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card text-center">
+                        <div class="card-body p-3">
+                            <div class="stats-number text-primary">{{ students|length }}</div>
+                            <p class="text-muted mb-0 small">Students Available</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card text-center">
+                        <div class="card-body p-3">
+                            <div class="stats-number text-success">{{ passages|length }}</div>
+                            <p class="text-muted mb-0 small">Passages Available</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-submit form when both selections are made (optional enhancement)
+document.getElementById('student_id').addEventListener('change', checkSelections);
+document.getElementById('passage_id').addEventListener('change', checkSelections);
+
+function checkSelections() {
+    const studentSelect = document.getElementById('student_id');
+    const passageSelect = document.getElementById('passage_id');
+
+    if (studentSelect.value && passageSelect.value) {
+        // Optional: Auto-submit or highlight the submit button
+        document.querySelector('button[type="submit"]').classList.add('btn-primary');
+        document.querySelector('button[type="submit"]').classList.remove('btn-info');
+    }
+}
+</script>
+{% endblock %}

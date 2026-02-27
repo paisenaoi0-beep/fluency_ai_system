@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="d-flex align-items-center mb-3">
+                <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                    <i class="fas fa-user-graduate text-white fa-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-1">Welcome back, {{ teacher.name }}! 👋</h2>
+                    <p class="text-muted mb-0">Here's what's happening with your class today</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-5">
+        <div class="col-md-4 mb-4">
+            <div class="card stats-card h-100">
+                <div class="card-body text-center p-4">
+                    <div class="d-flex align-items-center justify-content-center mb-3">
+                        <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                            <i class="fas fa-users text-primary fa-lg"></i>
+                        </div>
+                        <div class="text-start">
+                            <div class="stats-number text-primary">{{ students_count }}</div>
+                            <p class="text-muted mb-0 small">Students</p>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('students') }}" class="btn btn-primary btn-sm">
+                        <i class="fas fa-cog me-1"></i>Manage Students
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card stats-card h-100">
+                <div class="card-body text-center p-4">
+                    <div class="d-flex align-items-center justify-content-center mb-3">
+                        <div class="bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                            <i class="fas fa-book text-success fa-lg"></i>
+                        </div>
+                        <div class="text-start">
+                            <div class="stats-number text-success">{{ passages_count }}</div>
+                            <p class="text-muted mb-0 small">Passages</p>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('passages') }}" class="btn btn-success btn-sm">
+                        <i class="fas fa-plus me-1"></i>Manage Passages
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card stats-card h-100">
+                <div class="card-body text-center p-4">
+                    <div class="d-flex align-items-center justify-content-center mb-3">
+                        <div class="bg-info bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                            <i class="fas fa-clipboard-check text-info fa-lg"></i>
+                        </div>
+                        <div class="text-start">
+                            <div class="stats-number text-info">{{ assessments_count }}</div>
+                            <p class="text-muted mb-0 small">Assessments</p>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('class_analytics') }}" class="btn btn-info btn-sm">
+                        <i class="fas fa-chart-bar me-1"></i>View Analytics
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <h5 class="card-title d-flex align-items-center mb-3">
+                        <i class="fas fa-bolt text-warning me-2"></i>
+                        Quick Actions
+                    </h5>
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('add_student') }}" class="btn btn-primary">
+                            <i class="fas fa-user-plus me-2"></i>Add New Student
+                        </a>
+                        <a href="{{ url_for('add_passage') }}" class="btn btn-success">
+                            <i class="fas fa-file-alt me-2"></i>Create Reading Passage
+                        </a>
+                        <a href="{{ url_for('start_assessment') }}" class="btn btn-info">
+                            <i class="fas fa-microphone me-2"></i>Start Assessment
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <h5 class="card-title d-flex align-items-center mb-3">
+                        <i class="fas fa-lightbulb text-success me-2"></i>
+                        Getting Started
+                    </h5>
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 30px; height: 30px; font-size: 0.8rem; font-weight: bold; color: white;">1</div>
+                            <span>Add students to your class</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 30px; height: 30px; font-size: 0.8rem; font-weight: bold; color: white;">2</div>
+                            <span>Create engaging reading passages</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 30px; height: 30px; font-size: 0.8rem; font-weight: bold; color: white;">3</div>
+                            <span>Conduct reading assessments</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 30px; height: 30px; font-size: 0.8rem; font-weight: bold; color: white;">4</div>
+                            <span>Track progress and analyze results</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

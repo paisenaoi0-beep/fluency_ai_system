@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="mb-4">
+    <h3>{{ student.fullname }} — Fluency Analytics</h3>
+    <p class="text-muted">Grade {{ student.grade_level }}, Section {{ student.section }}</p>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card p-4">
+            <h5 class="card-title">Fluency Over Time</h5>
+            <canvas id="fluencyChart" style="width:100%; height:300px;"></canvas>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-4">
+            <h5 class="card-title">Summary</h5>
+            <p><strong>Assessments:</strong> {{ assessments|length }}</p>
+            <p><strong>Avg Fluency Score:</strong> {{ avg_score or '--' }}</p>
+            <p><strong>Latest Grade:</strong> {{ latest_grade or '--' }}</p>
+            <hr>
+            <h6>Recommendation</h6>
+            {% if recommendation %}
+                <p><strong>Action:</strong>
+                {% if recommendation.action == 'up' %}
+                    Move up
+                {% elif recommendation.action == 'down' %}
+                    Move down
+                {% else %}
+                    Stay
+                {% endif %}</p>
+                <p><strong>Suggested Level:</strong> {{ recommendation.suggested_level or '—' }}</p>
+                <p class="text-muted">{{ recommendation.reason }}</p>
+                {% if recommendation.suggested_level and recommendation.action != 'same' %}
+                    <form method="post" action="{{ url_for('apply_recommendation', student_id=student.id) }}" onsubmit="return confirm('Apply suggested level {{ recommendation.suggested_level }} for this student?');">
+                        <input type="hidden" name="suggested_level" value="{{ recommendation.suggested_level }}">
+                        <button type="submit" class="btn btn-sm btn-primary mt-2">Apply Recommendation</button>
+                    </form>
+                {% endif %}
+            {% else %}
+                <p>—</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="d-flex gap-2">
+    <a href="{{ url_for('student_assessments', student_id=student.id) }}" class="btn btn-secondary">Back</a>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('fluencyChart').getContext('2d');
+    const labels = {{ labels|tojson }};
+    const scores = {{ scores|tojson }};
+    const focusedIndex = {{ focused_index if focused_index is not none else 'null' }};
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Fluency Score',
+                data: scores,
+                borderColor: 'rgba(75, 192, 192, 1)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                tension: 0.2,
+                fill: true,
+                pointRadius: labels.map((_, i) => (focusedIndex === i ? 7 : 3)),
+                pointBackgroundColor: labels.map((_, i) => (focusedIndex === i ? 'rgba(255,99,132,1)' : 'rgba(75,192,192,1)'))
+            }]
+        },
+        options: {
+            scales: {
+                y: { beginAtZero: true, max: 100 }
+            }
+        }
+    });
+</script>
+
+{% endblock %}

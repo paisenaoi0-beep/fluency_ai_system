@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="mb-4">
+    <h3>Assessment Result</h3>
+    <p class="text-muted">
+        Student: <strong>{{ assessment.student.fullname }}</strong> | 
+        Passage: <strong>{{ assessment.passage.title }}</strong> | 
+        Date: <strong>{{ assessment.created_at.strftime('%b %d, %Y %I:%M %p') }}</strong>
+    </p>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h5 class="card-title">Reading Metrics</h5>
+            <table class="table mb-0">
+                <tr>
+                    <td><strong>Reading Time:</strong></td>
+                    <td>{{ (assessment.reading_time_seconds // 60) }}:{{ "%02d"|format(assessment.reading_time_seconds % 60) }} minutes</td>
+                </tr>
+                <tr>
+                    <td><strong>Total Errors:</strong></td>
+                    <td><span class="badge bg-warning">{{ assessment.error_count }}</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Words in Passage:</strong></td>
+                    <td>{{ assessment.passage.word_count }}</td>
+                </tr>
+                <tr class="table-info">
+                    <td><strong>WPM:</strong></td>
+                    <td><h5 class="mb-0">{{ assessment.wpm }}</h5></td>
+                </tr>
+                <tr class="table-success">
+                    <td><strong>CWPM:</strong></td>
+                    <td><h5 class="mb-0">{{ assessment.cwpm }}</h5></td>
+                </tr>
+                <tr>
+                    <td><strong>Pause Count:</strong></td>
+                    <td>{{ assessment.pause_count or 0 }}</td>
+                </tr>
+                <tr>
+                    <td><strong>Total Pause Time:</strong></td>
+                    <td>{{ assessment.total_pause_time or 0 }} s</td>
+                </tr>
+                <tr>
+                    <td><strong>Avg Pause Duration:</strong></td>
+                    <td>{{ assessment.avg_pause_duration or 0 }} s</td>
+                </tr>
+                <tr>
+                    <td><strong>Missed Commas (no pause):</strong></td>
+                    <td>{{ assessment.missed_commas or 0 }}</td>
+                </tr>
+                <tr>
+                    <td><strong>Missed Periods (no stop):</strong></td>
+                    <td>{{ assessment.missed_periods or 0 }}</td>
+                </tr>
+                <tr class="table-warning">
+                    <td><strong>Fluency Score:</strong></td>
+                    <td><h5 class="mb-0">{{ assessment.fluency_score or '--' }} <small class="text-muted">({{ assessment.fluency_grade or '-' }})</small></h5></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h5 class="card-title">Calculation Breakdown</h5>
+            <div class="small">
+                <p class="mb-2">
+                    <strong>WPM (Words Per Minute)</strong><br>
+                    = Total Words ÷ Time in Minutes<br>
+                    = {{ assessment.passage.word_count }} ÷ {{ "%.2f"|format(assessment.reading_time_seconds / 60) }}<br>
+                    = <strong>{{ assessment.wpm }} WPM</strong>
+                </p>
+                <hr>
+                <p class="mb-0">
+                    <strong>CWPM (Corrected Words Per Minute)</strong><br>
+                    = WPM - (Errors ÷ Time in Minutes)<br>
+                    = {{ assessment.wpm }} - ({{ assessment.error_count }} ÷ {{ "%.2f"|format(assessment.reading_time_seconds / 60) }})<br>
+                    = {{ assessment.wpm }} - {{ "%.2f"|format(assessment.error_count / (assessment.reading_time_seconds / 60)) }}<br>
+                    = <strong>{{ assessment.cwpm }} CWPM</strong>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Errors Table -->
+{% if assessment.errors %}
+<div class="card p-4 mb-4">
+    <h5 class="card-title">Recorded Errors</h5>
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Position</th>
+                    <th>Correct Word</th>
+                    <th>Student's Word</th>
+                    <th>Error Type</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for error in assessment.errors %}
+                <tr>
+                    <td><strong>#{{ error.word_position + 1 }}</strong></td>
+                    <td>{{ error.correct_word }}</td>
+                    <td><em>{{ error.student_word }}</em></td>
+                    <td><span class="badge bg-secondary">{{ error.error_type }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- Passage Reference -->
+<div class="card p-4 mb-4">
+    <h5 class="card-title">Passage Text</h5>
+    <div class="bg-light p-3 rounded">
+        {{ assessment.passage.text }}
+    </div>
+</div>
+
+<div class="d-flex gap-2">
+    <a href="{{ url_for('student_assessments', student_id=assessment.student_id) }}" class="btn btn-secondary">Back to Student</a>
+    <a href="{{ url_for('students') }}" class="btn btn-outline-secondary">Back to Students</a>
+</div>
+
+{% endblock %}
